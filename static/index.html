@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YouTube Video Downloader</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .quality-card {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .quality-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+        .quality-card.selected {
+            border-color: #667eea;
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+        }
+        .loader {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="gradient-bg min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+        <!-- Header -->
+        <header class="text-center mb-10">
+            <h1 class="text-4xl md:text-5xl font-bold text-white mb-3">
+                <i class="fab fa-youtube text-red-500 mr-3"></i>
+                YouTube Video Downloader
+            </h1>
+            <p class="text-white/80 text-lg">Download YouTube videos in your preferred quality</p>
+        </header>
+
+        <!-- Main Content -->
+        <main class="max-w-4xl mx-auto">
+            <!-- URL Input Section -->
+            <section class="glass-effect rounded-2xl p-8 mb-8 shadow-2xl">
+                <div class="mb-6">
+                    <label for="videoUrl" class="block text-gray-700 font-semibold mb-3">
+                        <i class="fas fa-link mr-2"></i>YouTube Video URL
+                    </label>
+                    <div class="flex gap-3">
+                        <input 
+                            type="url" 
+                            id="videoUrl" 
+                            placeholder="https://www.youtube.com/watch?v=..." 
+                            class="flex-1 px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-purple-500 focus:outline-none transition-colors"
+                        >
+                        <button 
+                            onclick="getVideoInfo()" 
+                            id="fetchBtn"
+                            class="px-6 py-3 bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-semibold rounded-lg hover:from-purple-700 hover:to-indigo-700 transition-all duration-300 shadow-lg hover:shadow-xl"
+                        >
+                            <i class="fas fa-search mr-2"></i>Get Info
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Loading State -->
+                <div id="loadingState" class="hidden text-center py-8">
+                    <div class="loader mx-auto mb-4"></div>
+                    <p class="text-gray-600">Fetching video information...</p>
+                </div>
+
+                <!-- Error Message -->
+                <div id="errorMessage" class="hidden bg-red-50 border-l-4 border-red-500 p-4 rounded-lg">
+                    <div class="flex items-center">
+                        <i class="fas fa-exclamation-circle text-red-500 mr-3"></i>
+                        <p class="text-red-700" id="errorText"></p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Video Info Section -->
+            <section id="videoInfoSection" class="hidden glass-effect rounded-2xl p-8 mb-8 shadow-2xl fade-in">
+                <div class="flex flex-col md:flex-row gap-6 mb-6">
+                    <img id="videoThumbnail" src="" alt="Video thumbnail" class="w-full md:w-64 h-36 object-cover rounded-lg shadow-md">
+                    <div class="flex-1">
+                        <h2 id="videoTitle" class="text-2xl font-bold text-gray-800 mb-2"></h2>
+                        <p class="text-gray-600 mb-1">
+                            <i class="fas fa-user mr-2"></i>
+                            <span id="videoUploader"></span>
+                        </p>
+                        <p class="text-gray-600">
+                            <i class="fas fa-clock mr-2"></i>
+                            <span id="videoDuration"></span>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Quality Selection -->
+                <div class="mb-6">
+                    <h3 class="text-lg font-semibold text-gray-700 mb-4">
+                        <i class="fas fa-video mr-2"></i>Select Video Quality
+                    </h3>
+                    <div id="qualityOptions" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <!-- Quality options will be inserted here -->
+                    </div>
+                </div>
+
+                <!-- Progress Bar -->
+                <div id="progressSection" class="hidden mb-6">
+                    <div class="bg-gray-50 rounded-lg p-4">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-sm font-semibold text-gray-700">Download Progress</span>
+                            <span id="progressPercent" class="text-sm font-semibold text-blue-600">0%</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-3 mb-3">
+                            <div id="progressBar" class="bg-gradient-to-r from-blue-500 to-cyan-500 h-3 rounded-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                        <div class="flex justify-between text-xs text-gray-600">
+                            <span id="downloadSpeed">Speed: 0</span>
+                            <span id="downloadETA">ETA: Unknown</span>
+                            <span id="downloadSize">0 MB / 0 MB</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Download Button -->
+                <div class="text-center">
+                    <button 
+                        onclick="downloadVideo()" 
+                        id="downloadBtn"
+                        disabled
+                        class="px-8 py-3 bg-gradient-to-r from-green-600 to-emerald-600 text-white font-semibold rounded-lg hover:from-green-700 hover:to-emerald-700 transition-all duration-300 shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                        <i class="fas fa-download mr-2"></i>Download Video
+                    </button>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        let selectedFormat = null;
+        let currentVideoUrl = '';
+        let progressEventSource = null;
+
+        // Progress tracking functions
+        function startProgressTracking() {
+            if (progressEventSource) {
+                progressEventSource.close();
+            }
+
+            progressEventSource = new EventSource('/api/progress');
+            progressEventSource.onmessage = function(event) {
+                try {
+                    const data = JSON.parse(event.data);
+                    updateProgressBar(data);
+                } catch (e) {
+                    console.error('Error parsing progress data:', e);
+                }
+            };
+
+            progressEventSource.onerror = function(event) {
+                console.error('SSE error:', event);
+                if (progressEventSource.readyState === EventSource.CLOSED) {
+                    progressEventSource.close();
+                }
+            };
+        }
+
+        function stopProgressTracking() {
+            if (progressEventSource) {
+                progressEventSource.close();
+                progressEventSource = null;
+            }
+        }
+
+        function updateProgressBar(data) {
+            const progressSection = document.getElementById('progressSection');
+            const progressBar = document.getElementById('progressBar');
+            const progressPercent = document.getElementById('progressPercent');
+            const downloadSpeed = document.getElementById('downloadSpeed');
+            const downloadETA = document.getElementById('downloadETA');
+            const downloadSize = document.getElementById('downloadSize');
+
+            progressSection.classList.remove('hidden');
+
+            if (data.status === 'downloading' || data.status === 'starting') {
+                const progress = Math.min(99, Math.max(0, parseFloat(data.progress) || 0));
+                progressBar.style.width = progress + '%';
+                progressPercent.textContent = progress.toFixed(1) + '%';
+                downloadSpeed.textContent = 'Speed: ' + (data.speed || '0 B/s');
+                downloadETA.textContent = 'ETA: ' + (data.eta || 'calculating...');
+
+                const downloaded = formatFileSize(data.downloaded_bytes || 0);
+                const total = formatFileSize(data.total_bytes || 0);
+                downloadSize.textContent = `${downloaded} / ${total}`;
+            } else if (data.status === 'finished') {
+                progressBar.style.width = '100%';
+                progressPercent.textContent = '100%';
+                downloadSpeed.textContent = 'Speed: Complete';
+                downloadETA.textContent = 'ETA: Complete';
+
+                setTimeout(() => {
+                    stopProgressTracking();
+                    progressSection.classList.add('hidden');
+                }, 1500);
+            } else if (data.status === 'error') {
+                progressPercent.textContent = 'Error';
+                downloadSpeed.textContent = 'Error: ' + (data.error || 'Unknown error');
+                stopProgressTracking();
+            }
+        }
+
+        async function getVideoInfo() {
+            const url = document.getElementById('videoUrl').value.trim();
+            const errorDiv = document.getElementById('errorMessage');
+            const loadingDiv = document.getElementById('loadingState');
+            const videoInfoSection = document.getElementById('videoInfoSection');
+            
+            // Hide previous results
+            errorDiv.classList.add('hidden');
+            videoInfoSection.classList.add('hidden');
+            
+            if (!url) {
+                showError('Please enter a YouTube URL');
+                return;
+            }
+
+            // Show loading
+            loadingDiv.classList.remove('hidden');
+            document.getElementById('fetchBtn').disabled = true;
+
+            try {
+                const response = await fetch('/api/video-info', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ url: url })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || 'Failed to fetch video info');
+                }
+
+                currentVideoUrl = url;
+                displayVideoInfo(data);
+                
+            } catch (error) {
+                showError(error.message);
+            } finally {
+                loadingDiv.classList.add('hidden');
+                document.getElementById('fetchBtn').disabled = false;
+            }
+        }
+
+        function showError(message) {
+            const errorDiv = document.getElementById('errorMessage');
+            const errorText = document.getElementById('errorText');
+            errorText.textContent = message;
+            errorDiv.classList.remove('hidden');
+        }
+
+        function displayVideoInfo(data) {
+            const videoInfoSection = document.getElementById('videoInfoSection');
+            
+            // Update video info
+            document.getElementById('videoTitle').textContent = data.title;
+            document.getElementById('videoUploader').textContent = data.uploader;
+            document.getElementById('videoThumbnail').src = data.thumbnail;
+            
+            // Format duration
+            const minutes = Math.floor(data.duration / 60);
+            const seconds = data.duration % 60;
+            document.getElementById('videoDuration').textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+            
+            // Display quality options
+            const qualityOptions = document.getElementById('qualityOptions');
+            qualityOptions.innerHTML = '';
+            
+            data.formats.forEach((format, index) => {
+                const qualityCard = document.createElement('div');
+                qualityCard.className = 'quality-card border-2 border-gray-200 rounded-lg p-4 hover:border-purple-400';
+                qualityCard.onclick = () => selectQuality(format, qualityCard);
+                
+                qualityCard.innerHTML = `
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="font-semibold text-gray-800">${format.resolution}</span>
+                        <span class="text-sm text-gray-500">${format.ext.toUpperCase()}</span>
+                    </div>
+                    <div class="text-sm text-gray-600">
+                        <p><i class="fas fa-tachometer-alt mr-1"></i>${format.quality}</p>
+                        ${format.fps ? `<p><i class="fas fa-film mr-1"></i>${format.fps} FPS</p>` : ''}
+                        ${format.filesize ? `<p><i class="fas fa-database mr-1"></i>${formatFileSize(format.filesize)}</p>` : ''}
+                        ${format.needs_audio ? `<p class="text-orange-600"><i class="fas fa-volume-mute mr-1"></i>Audio will be merged</p>` : ''}
+                    </div>
+                    <div class="mt-2">
+                        <div class="w-full bg-gray-200 rounded-full h-2">
+                            <div class="bg-gradient-to-r from-purple-600 to-indigo-600 h-2 rounded-full" style="width: ${Math.max(20, 100 - index * 10)}%"></div>
+                        </div>
+                    </div>
+                `;
+                
+                qualityOptions.appendChild(qualityCard);
+            });
+            
+            videoInfoSection.classList.remove('hidden');
+        }
+
+        function formatFileSize(bytes) {
+            if (!bytes) return 'Unknown size';
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(1024));
+            return Math.round(bytes / Math.pow(1024, i) * 100) / 100 + ' ' + sizes[i];
+        }
+
+        function selectQuality(format, element) {
+            // Remove previous selection
+            document.querySelectorAll('.quality-card').forEach(card => {
+                card.classList.remove('selected');
+            });
+            
+            // Add selection to clicked element
+            element.classList.add('selected');
+            selectedFormat = format;
+            
+            // Enable download button
+            document.getElementById('downloadBtn').disabled = false;
+        }
+
+        async function downloadVideo() {
+            if (!selectedFormat || !currentVideoUrl) {
+                showError('Please select a video quality first');
+                return;
+            }
+
+            const downloadBtn = document.getElementById('downloadBtn');
+            const originalText = downloadBtn.innerHTML;
+            
+            downloadBtn.disabled = true;
+            downloadBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Starting download...';
+
+            // Start progress tracking
+            startProgressTracking();
+
+            try {
+                const response = await fetch('/api/download', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ 
+                        url: currentVideoUrl, 
+                        format_id: selectedFormat.format_id 
+                    })
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error || 'Download failed');
+                }
+
+                // Create download link
+                const blob = await response.blob();
+                const downloadUrl = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = downloadUrl;
+                a.download = `${document.getElementById('videoTitle').textContent}.${selectedFormat.ext}`;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(downloadUrl);
+                document.body.removeChild(a);
+
+            } catch (error) {
+                showError(error.message);
+                stopProgressTracking();
+            } finally {
+                downloadBtn.disabled = false;
+                downloadBtn.innerHTML = originalText;
+            }
+        }
+
+        // Allow Enter key to trigger video info fetch
+        document.getElementById('videoUrl').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                getVideoInfo();
+            }
+        });
+    </script>
+</body>
+</html>
