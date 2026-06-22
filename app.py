@@ -35,14 +35,15 @@ ydl_opts = {
     'format': 'best',
     'quiet': True,
     'no_warnings': True,
-    'extract_flat': False,
-    'no_check_certificate': True,
-    'socket_timeout': 10,
-    'retries': 1,
-    'fragment_retries': 1,
-    'buffersize': 1024,
-    'no_part': False,
-    'keep_video': False,
+    'extractor_args': {
+        'youtube': {
+            'player_client': ['android', 'web']
+        }
+    },
+    'http_headers': {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36',
+        'Accept-Language': 'en-US,en;q=0.9',
+    }
 }
 if ffmpeg_path:
     ydl_opts['ffmpeg_location'] = ffmpeg_path
